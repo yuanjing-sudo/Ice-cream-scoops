@@ -530,14 +530,14 @@ export default function App() {
 
       {/* TITLE SCREEN OVERLAY — live 3D board visible on the right side, crisp lockup on the left */}
       {screen === 'TITLE' && modal === 'NONE' && (
-        <div className="scoop-title-overlay fixed inset-0 z-20 pointer-events-none flex flex-col justify-between p-6 sm:p-10 lg:p-14">
-          <div className="flex-1 flex items-center">
+        <div className="scoop-title-overlay fixed inset-0 z-20 pointer-events-none flex flex-col justify-between p-6 sm:p-10 lg:p-14 max-[640px]:justify-start max-[640px]:p-2">
+          <div className="flex-1 flex items-center max-[640px]:flex-none max-[640px]:items-start max-[640px]:justify-center">
             <div
-              className="scoop-title-card pointer-events-auto max-w-md w-full rounded-2xl p-6 sm:p-8 border border-[#EAD4CC] shadow-xl"
+              className="scoop-title-card pointer-events-auto max-w-md w-full rounded-2xl p-6 sm:p-8 border border-[#EAD4CC] shadow-xl max-[640px]:max-h-[46dvh] max-[640px]:overflow-y-auto max-[640px]:p-3"
               style={{ backgroundColor: 'rgba(255, 250, 248, 0.92)' }}
             >
               <ScoopTitleLockup />
-              <p className="text-sm text-[#6F4E45] mt-2 mb-6 leading-relaxed">
+              <p className="text-sm text-[#6F4E45] mt-2 mb-6 leading-relaxed max-[640px]:hidden">
                 Hand-scooped 3D matching across 8 pastel worlds, special sundae fusions, and 200 crafted puzzles.
               </p>
 
@@ -626,7 +626,7 @@ export default function App() {
             </div>
           </div>
 
-          <div className="text-xs font-medium text-[#5B3D35]">
+          <div className="text-xs font-medium text-[#5B3D35] max-[640px]:hidden">
             Click or drag adjacent scoops to swap · Enter to start · H for hint · Esc to pause
           </div>
         </div>
