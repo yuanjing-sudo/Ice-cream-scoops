@@ -19,7 +19,7 @@ import {
 } from 'lucide-react';
 import { FLAVORS, SPECIAL_PIECES } from '../game/flavors';
 import { CAMPAIGN_LEVELS, CHALLENGE_LEVELS, WORLDS } from '../game/levels';
-import { ACHIEVEMENTS, COSMETICS, evaluateAchievementProgress } from '../game/progression';
+import { ACHIEVEMENTS, COSMETICS, evaluateAchievementProgress, getWorldMasteryProgress } from '../game/progression';
 import { getTodayKey } from '../game/rng';
 import type {
   BaseFlavorId,
@@ -132,6 +132,7 @@ export function GameModals({
       (sum, l) => sum + (save.levelRecords[l.id]?.stars ?? 0),
       0,
     );
+    const mastery = getWorldMasteryProgress(save, world.id);
 
     return (
       <ModalShell
@@ -171,6 +172,28 @@ export function GameModals({
             <span>{worldStars} / 75</span>
             <span className="text-[#C7B3AA]">·</span>
             <span className="text-[#6F4E45]">Levels {world.startLevel}–{world.endLevel}</span>
+          </div>
+        </div>
+
+        {/* Permanent keepsake reward for completing this entire world. */}
+        <div className="flex flex-wrap items-center justify-between gap-3 p-3 mb-4 rounded-xl border border-[#E8D5AF] bg-gradient-to-r from-[#FFF9E9] to-[#FFF1F4]">
+          <div className="flex items-center gap-2.5 min-w-0">
+            <div className="w-9 h-9 rounded-full bg-[#F6D88D] text-[#80541B] flex items-center justify-center shrink-0">
+              <Award className="w-4.5 h-4.5" />
+            </div>
+            <div className="min-w-0">
+              <div className="text-xs font-bold text-[#65451E]">World Mastery Keepsake</div>
+              <div className="text-xs text-[#765D43] truncate">
+                {mastery.claimed ? `Unlocked · ${mastery.reward?.name ?? 'Keepsake'}` : `${mastery.reward?.name ?? 'Special keepsake'} · Complete every level`}
+              </div>
+            </div>
+          </div>
+          <div className="flex items-center gap-2 text-xs font-bold text-[#65451E] tabular-nums">
+            <span>{mastery.completed}/{mastery.total}</span>
+            <span className="w-20 h-2 rounded-full bg-[#EADCC5] overflow-hidden">
+              <span className="block h-full rounded-full bg-[#D99B36]" style={{ width: `${mastery.total ? mastery.completed / mastery.total * 100 : 0}%` }} />
+            </span>
+            {mastery.claimed && <Check className="w-4 h-4 text-[#1B8F7A]" />}
           </div>
         </div>
 
