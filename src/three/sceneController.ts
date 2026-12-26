@@ -560,13 +560,23 @@ export class ScoopSceneController {
 
   private fitCameraToBoard(): void {
     const maxDim = Math.max(this.board.rows, this.board.cols);
-    const aspect =
-      (this.container.clientWidth || window.innerWidth) /
-      Math.max(1, this.container.clientHeight || window.innerHeight);
+    const width = this.container.clientWidth || window.innerWidth;
+    const height = Math.max(1, this.container.clientHeight || window.innerHeight);
+    const aspect = width / height;
     const boardSpan = maxDim * CELL_SIZE + 1.6;
-    const narrowBoost = aspect < 1 ? 1.32 : aspect < 1.35 ? 1.1 : 1.0;
-    const dist = Math.max(9.8, boardSpan * 1.18 * narrowBoost);
-    // Crisp playable 3D overhead-angled view showing sculpted scoop sides & silhouettes
+
+    // PerspectiveCamera.fov is vertical. On portrait phones the horizontal
+    // field of view collapses, so a fixed "mobile zoom" still clips the board.
+    // Fit against BOTH axes and use the tighter constraint, with a little
+    // breathing room for scoop silhouettes, selection rings and board trim.
+    const verticalFov = THREE.MathUtils.degToRad(this.camera.fov);
+    const horizontalFov = 2 * Math.atan(Math.tan(verticalFov / 2) * Math.max(0.3, aspect));
+    const horizontalFit = (boardSpan * 0.52) / Math.tan(horizontalFov / 2);
+    const verticalFit = (boardSpan * 0.34) / Math.tan(verticalFov / 2);
+    const dist = Math.max(9.8, horizontalFit, verticalFit);
+
+    // Preserve the familiar angled 3D perspective while keeping every column
+    // inside narrow screens and recompute after orientation/container changes.
     this.camPosTarget.set(0, dist * 0.9, dist * 0.56);
     this.camLookTarget.set(0, 0.0, 0.12);
   }
