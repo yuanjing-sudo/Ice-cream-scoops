@@ -1,0 +1,6 @@
+{
+  "name": "Scoop Match",
+  "description": "A 3D pastel ice cream matching puzzle game with special scoop combinations, 200 campaign levels across 8 themed worlds, 6 game modes, obstacles, progression, and procedural Web Audio.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
