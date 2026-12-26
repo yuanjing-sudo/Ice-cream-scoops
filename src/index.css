@@ -158,3 +158,97 @@ input[type="range"].scoop-slider::-moz-range-thumb {
     animation-duration: 1ms !important;
   }
 }
+
+
+/* Responsive polish: keep the board playable and every menu reachable on phones. */
+.scoop-title-overlay {
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior-y: contain;
+  -webkit-overflow-scrolling: touch;
+  padding-top: max(1.25rem, env(safe-area-inset-top));
+  padding-bottom: max(1.25rem, env(safe-area-inset-bottom));
+}
+
+.scoop-title-card {
+  background: rgba(255, 250, 248, 0.94);
+  -webkit-backdrop-filter: blur(18px) saturate(1.12);
+  backdrop-filter: blur(18px) saturate(1.12);
+  box-shadow: 0 24px 80px rgba(88, 43, 54, 0.16), 0 4px 16px rgba(88, 43, 54, 0.08);
+}
+
+button,
+[role="button"] {
+  -webkit-tap-highlight-color: transparent;
+}
+
+button:focus-visible,
+[role="button"]:focus-visible,
+input:focus-visible {
+  outline: 3px solid rgba(217, 62, 106, 0.72);
+  outline-offset: 3px;
+}
+
+canvas {
+  display: block;
+  max-width: 100%;
+}
+
+@media (max-width: 640px) {
+  .scoop-title-overlay {
+    justify-content: flex-start;
+    gap: 1rem;
+    padding: max(0.85rem, env(safe-area-inset-top)) 0.85rem max(0.85rem, env(safe-area-inset-bottom));
+  }
+
+  .scoop-title-overlay > div:first-child {
+    flex: 1 0 auto;
+    align-items: flex-start;
+  }
+
+  .scoop-title-card {
+    width: 100%;
+    max-width: 31rem;
+    margin-inline: auto;
+    padding: 1.15rem;
+    border-radius: 1.35rem;
+  }
+
+  .scoop-title-overlay > div:last-child {
+    max-width: 31rem;
+    margin-inline: auto;
+    width: 100%;
+    padding: 0.5rem 0.35rem;
+    border-radius: 0.75rem;
+    background: rgba(255, 250, 248, 0.72);
+    -webkit-backdrop-filter: blur(10px);
+    backdrop-filter: blur(10px);
+    line-height: 1.5;
+  }
+
+  /* HUD controls remain reachable around notches and rounded screen corners. */
+  .fixed.inset-0.z-20.pointer-events-none {
+    padding-top: max(0.55rem, env(safe-area-inset-top));
+    padding-left: max(0.55rem, env(safe-area-inset-left));
+    padding-right: max(0.55rem, env(safe-area-inset-right));
+    padding-bottom: max(0.55rem, env(safe-area-inset-bottom));
+  }
+}
+
+@media (max-height: 620px) and (max-width: 900px) {
+  .scoop-title-overlay {
+    padding-block: 0.55rem;
+  }
+  .scoop-title-card {
+    padding: 0.85rem 1rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    scroll-behavior: auto !important;
+    transition-duration: 0.01ms !important;
+  }
+}
