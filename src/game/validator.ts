@@ -469,7 +469,7 @@ test('Save normalization repairs malformed values and derives progression safely
   assert(normalized.coins === 0, 'Coins must be clamped');
   assert(normalized.currentLevel === 200 && normalized.highestUnlockedLevel === 200, 'Out-of-range progress must be capped at the campaign maximum');
   assert(normalized.totalStars === 6, 'Stars must be derived from validated records');
-  assert(normalized.stats.levelsCompleted === 2 && normalized.stats.threeStarLevels === 1, 'Completion statistics must be derived');
+  assert(normalized.stats.levelsCompleted === 2 && normalized.stats.threeStarLevels === 2, 'Completion statistics must be derived');
   assert(normalized.levelRecords[2].stars === 3 && normalized.levelRecords[2].bestScore === 0, 'Record fields must be clamped');
   assert(normalized.boosters.extra_moves === 0, 'Booster inventory must be clamped');
   assert(normalized.settings.musicVolume === 1 && normalized.settings.sfxVolume === 0, 'Audio settings must be clamped');
