@@ -202,6 +202,7 @@ export class ScoopSceneController {
   private lastFrameTime = 0;
   private frameId = 0;
   private disposed = false;
+  private resizeObserver: ResizeObserver | null = null;
 
   // Input tracking
   private raycaster = new THREE.Raycaster();
@@ -1432,7 +1433,14 @@ export class ScoopSceneController {
     el.addEventListener('pointerdown', this.onPointerDown);
     window.addEventListener('pointermove', this.onPointerMove);
     window.addEventListener('pointerup', this.onPointerUp);
-    window.addEventListener('resize', this.onResize);
+    window.addEventListener('resize', this.onResize, { passive: true });
+    // Window resize misses parent/layout changes (mobile address-bar, orientation,
+    // split-screen and responsive overlays). Observe the actual render surface too.
+    if (typeof ResizeObserver !== 'undefined') {
+      this.resizeObserver = new ResizeObserver(() => this.onResize());
+      this.resizeObserver.observe(this.container);
+    }
+    this.onResize();
     el.addEventListener('webglcontextlost', this.onContextLost);
   }
 
@@ -1672,6 +1680,8 @@ export class ScoopSceneController {
     window.removeEventListener('pointermove', this.onPointerMove);
     window.removeEventListener('pointerup', this.onPointerUp);
     window.removeEventListener('resize', this.onResize);
+    this.resizeObserver?.disconnect();
+    this.resizeObserver = null;
     el.removeEventListener('webglcontextlost', this.onContextLost);
 
     this.scoopFactory.dispose();
