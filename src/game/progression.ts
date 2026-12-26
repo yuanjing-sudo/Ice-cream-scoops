@@ -1,3 +1,4 @@
+import { WORLDS } from './levels';
 import type { AchievementDef, CosmeticItem, SaveData } from './types';
 
 export const COSMETICS: CosmeticItem[] = [
@@ -729,4 +730,36 @@ export function checkAndUnlockAchievements(save: SaveData): AchievementDef[] {
 
 export function getCosmeticById(id: string): CosmeticItem | undefined {
   return COSMETICS.find((c) => c.id === id);
+}
+
+
+/** One permanent cosmetic keepsake for completing every level in a world. */
+export const WORLD_MASTERY_REWARDS: Record<number, string> = {
+  1: 'scoop_gelato', 2: 'board_cocoa', 3: 'env_sakura', 4: 'vfx_confetti',
+  5: 'board_honey', 6: 'env_arctic', 7: 'board_midnight', 8: 'top_royal_crown',
+};
+
+export function getWorldMasteryProgress(save: SaveData, worldId: number): {
+  completed: number; total: number; reward: CosmeticItem | undefined; claimed: boolean;
+} {
+  const world = WORLDS.find((item) => item.id === worldId);
+  if (!world) return { completed: 0, total: 0, reward: undefined, claimed: false };
+  let completed = 0;
+  for (let id = world.startLevel; id <= world.endLevel; id++) {
+    if (save.levelRecords[id]?.completed) completed++;
+  }
+  const reward = COSMETICS.find((item) => item.id === WORLD_MASTERY_REWARDS[worldId]);
+  return { completed, total: world.endLevel - world.startLevel + 1, reward, claimed: Boolean(reward && save.unlockedCosmetics.includes(reward.id)) };
+}
+
+/** Grants world keepsakes once, only after all 25 campaign stages are cleared. */
+export function grantWorldMasteryRewards(save: SaveData): CosmeticItem[] {
+  const unlocked: CosmeticItem[] = [];
+  for (const world of WORLDS) {
+    const progress = getWorldMasteryProgress(save, world.id);
+    if (progress.total === 0 || progress.completed < progress.total || progress.claimed || !progress.reward) continue;
+    save.unlockedCosmetics.push(progress.reward.id);
+    unlocked.push(progress.reward);
+  }
+  return unlocked;
 }
