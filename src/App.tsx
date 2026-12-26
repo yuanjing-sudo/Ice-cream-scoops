@@ -30,7 +30,7 @@ import {
   getCampaignLevel,
 } from './game/levels';
 import { computeStars } from './game/matchEngine';
-import { checkAndUnlockAchievements, getCosmeticById } from './game/progression';
+import { checkAndUnlockAchievements, getCosmeticById, grantWorldMasteryRewards } from './game/progression';
 import { getTodayKey } from './game/rng';
 import { loadSave, persistSave, resetSaveData } from './game/saveManager';
 import type {
@@ -195,6 +195,7 @@ export default function App() {
           ? 25 + starsEarned * 15 + (mode === 'DAILY' ? 50 : 0) + (mode === 'CHALLENGE' ? 60 : 0)
           : Math.max(5, Math.floor(score / 400));
 
+        let masteryRewards: CosmeticItem[] = [];
         const newAchs = commitSave((d) => {
           d.coins += coinsEarned;
           if (score > d.stats.bestScore) d.stats.bestScore = score;
@@ -207,6 +208,7 @@ export default function App() {
                 bestScore: Math.max(existing.bestScore, score),
                 completed: true,
               };
+              masteryRewards = grantWorldMasteryRewards(d);
               d.stats.currentStreak += 1;
               d.stats.winStreak = Math.max(d.stats.winStreak, d.stats.currentStreak);
               if (level.id + 1 <= 200) {
@@ -238,6 +240,12 @@ export default function App() {
             }
           }
         });
+
+        if (won && starsEarned === 3) audioManager.playPerfectClear();
+        if (masteryRewards.length > 0) {
+          audioManager.playWorldUnlock();
+          showToast(`World mastery unlocked: ${masteryRewards.map((item) => item.name).join(', ')}`);
+        }
 
         setEndSummary({
           won,
@@ -274,6 +282,21 @@ export default function App() {
       controllerRef.current = null;
     };
   }, [commitSave]);
+
+  // Pause active puzzles when the tab is backgrounded; time-attack clocks must not run off-screen.
+  useEffect(() => {
+    const onVisibilityChange = () => {
+      if (!document.hidden) return;
+      audioManager.suspend();
+      if (screenRef.current === 'PLAYING' && modalRef.current === 'NONE') {
+        modalRef.current = 'PAUSE';
+        setModal('PAUSE');
+        controllerRef.current?.setPaused(true);
+      }
+    };
+    document.addEventListener('visibilitychange', onVisibilityChange);
+    return () => document.removeEventListener('visibilitychange', onVisibilityChange);
+  }, []);
 
   // Keep refs synced for keyboard handler
   useEffect(() => {
@@ -331,6 +354,7 @@ export default function App() {
   );
 
   const handleResume = useCallback(() => {
+    audioManager.unlock();
     setModal('NONE');
     controllerRef.current?.setPaused(false);
   }, []);
@@ -506,10 +530,10 @@ export default function App() {
 
       {/* TITLE SCREEN OVERLAY — live 3D board visible on the right side, crisp lockup on the left */}
       {screen === 'TITLE' && modal === 'NONE' && (
-        <div className="fixed inset-0 z-20 pointer-events-none flex flex-col justify-between p-6 sm:p-10 lg:p-14">
+        <div className="scoop-title-overlay fixed inset-0 z-20 pointer-events-none flex flex-col justify-between p-6 sm:p-10 lg:p-14">
           <div className="flex-1 flex items-center">
             <div
-              className="pointer-events-auto max-w-md w-full rounded-2xl p-6 sm:p-8 border border-[#EAD4CC] shadow-xl"
+              className="scoop-title-card pointer-events-auto max-w-md w-full rounded-2xl p-6 sm:p-8 border border-[#EAD4CC] shadow-xl"
               style={{ backgroundColor: 'rgba(255, 250, 248, 0.92)' }}
             >
               <ScoopTitleLockup />

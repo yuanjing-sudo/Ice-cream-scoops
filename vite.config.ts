@@ -6,6 +6,8 @@ import {defineConfig} from 'vite';
 
 export default defineConfig(() => {
   return {
+    // GitHub Pages serves this project beneath the repository name.
+    base: process.env.GITHUB_ACTIONS === 'true' ? '/Ice-cream-scoops/' : '/',
     plugins: [
       react(),
       tailwindcss(),

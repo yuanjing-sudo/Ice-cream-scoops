@@ -66,6 +66,10 @@ export class AudioManager {
     }
   }
 
+  public suspend(): void {
+    if (this.ctx?.state === 'running') this.ctx.suspend().catch(() => {});
+  }
+
   public setVolumes(musicVolume: number, sfxVolume: number, muted: boolean): void {
     this.musicVolume = Math.max(0, Math.min(1, musicVolume));
     this.sfxVolume = Math.max(0, Math.min(1, sfxVolume));
@@ -235,6 +239,18 @@ export class AudioManager {
   public playLand(): void {
     this.unlock();
     this.playTone(165, 95, 0.055, 'sine', 0.08);
+  }
+
+  public playPerfectClear(): void {
+    this.unlock();
+    const notes = [783.99, 987.77, 1174.66, 1567.98, 1975.53];
+    notes.forEach((freq, index) => this.playTone(freq, freq * 1.015, 0.42, 'sine', 0.24, index * 0.075));
+  }
+
+  public playWorldUnlock(): void {
+    this.unlock();
+    const notes = [523.25, 659.25, 783.99, 1046.5, 1318.51];
+    notes.forEach((freq, index) => this.playTone(freq, freq * 1.025, 0.3, 'triangle', 0.22, index * 0.09));
   }
 
   public playVictory(): void {

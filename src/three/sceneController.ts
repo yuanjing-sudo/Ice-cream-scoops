@@ -129,6 +129,9 @@ export class ScoopSceneController {
   private container: HTMLElement;
   private callbacks: SceneCallbacks;
   private isSoftwareGl: boolean;
+  private isLowPowerDevice = false;
+  private isPageHidden = typeof document !== 'undefined' && document.hidden;
+  private currentPixelRatio = 1;
   private renderer: THREE.WebGLRenderer;
   private scene: THREE.Scene;
   private camera: THREE.PerspectiveCamera;
@@ -202,6 +205,7 @@ export class ScoopSceneController {
   private lastFrameTime = 0;
   private frameId = 0;
   private disposed = false;
+  private resizeObserver: ResizeObserver | null = null;
 
   // Input tracking
   private raycaster = new THREE.Raycaster();
@@ -237,6 +241,7 @@ export class ScoopSceneController {
       }
     })();
 
+    this.isLowPowerDevice = this.isSoftwareGl || (navigator.hardwareConcurrency ?? 8) <= 4 || window.innerWidth <= 720;
     this.renderer = new THREE.WebGLRenderer({
       antialias: !this.isSoftwareGl,
       powerPreference: 'high-performance',
@@ -244,8 +249,9 @@ export class ScoopSceneController {
     this.renderer.outputColorSpace = THREE.SRGBColorSpace;
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
     this.renderer.toneMappingExposure = 1.08;
-    this.renderer.setPixelRatio(this.isSoftwareGl ? 1 : Math.min(window.devicePixelRatio || 1, 2));
-    this.renderer.shadowMap.enabled = !this.isSoftwareGl;
+    this.currentPixelRatio = this.isLowPowerDevice ? Math.min(window.devicePixelRatio || 1, 1.25) : Math.min(window.devicePixelRatio || 1, 1.75);
+    this.renderer.setPixelRatio(this.currentPixelRatio);
+    this.renderer.shadowMap.enabled = !this.isLowPowerDevice;
     this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     this.renderer.setSize(container.clientWidth || window.innerWidth, container.clientHeight || window.innerHeight);
     this.renderer.domElement.style.display = 'block';
@@ -1411,10 +1417,28 @@ export class ScoopSceneController {
     if (this.disposed) return;
     const w = this.container.clientWidth || window.innerWidth;
     const h = Math.max(1, this.container.clientHeight || window.innerHeight);
+    const lowPower = this.isSoftwareGl || (navigator.hardwareConcurrency ?? 8) <= 4 || w <= 720;
+    const nextRatio = lowPower
+      ? Math.min(window.devicePixelRatio || 1, 1.25)
+      : Math.min(window.devicePixelRatio || 1, 1.75);
+    if (Math.abs(nextRatio - this.currentPixelRatio) > 0.01) {
+      this.currentPixelRatio = nextRatio;
+      this.renderer.setPixelRatio(nextRatio);
+    }
+    if (lowPower !== this.isLowPowerDevice) {
+      this.isLowPowerDevice = lowPower;
+      this.renderer.shadowMap.enabled = !lowPower;
+      this.renderer.shadowMap.needsUpdate = true;
+    }
+    this.renderer.setSize(w, h, false);
     this.camera.aspect = w / h;
     this.camera.updateProjectionMatrix();
-    this.renderer.setSize(w, h);
     this.fitCameraToBoard();
+  };
+
+  private onVisibilityChange = (): void => {
+    this.isPageHidden = document.hidden;
+    this.lastFrameTime = performance.now();
   };
 
   private onContextLost = (e: Event): void => {
@@ -1432,13 +1456,25 @@ export class ScoopSceneController {
     el.addEventListener('pointerdown', this.onPointerDown);
     window.addEventListener('pointermove', this.onPointerMove);
     window.addEventListener('pointerup', this.onPointerUp);
-    window.addEventListener('resize', this.onResize);
+    window.addEventListener('resize', this.onResize, { passive: true });
+    document.addEventListener('visibilitychange', this.onVisibilityChange);
+    // Window resize misses parent/layout changes (mobile address-bar, orientation,
+    // split-screen and responsive overlays). Observe the actual render surface too.
+    if (typeof ResizeObserver !== 'undefined') {
+      this.resizeObserver = new ResizeObserver(() => this.onResize());
+      this.resizeObserver.observe(this.container);
+    }
+    this.onResize();
     el.addEventListener('webglcontextlost', this.onContextLost);
   }
 
   private startLoop(): void {
     const tick = () => {
       if (this.disposed) return;
+      if (this.isPageHidden) {
+        this.frameId = window.setTimeout(tick, 250);
+        return;
+      }
       const now = performance.now();
       const rawDt = (now - this.lastFrameTime) / 1000;
       this.lastFrameTime = now;
@@ -1672,10 +1708,34 @@ export class ScoopSceneController {
     window.removeEventListener('pointermove', this.onPointerMove);
     window.removeEventListener('pointerup', this.onPointerUp);
     window.removeEventListener('resize', this.onResize);
+    document.removeEventListener('visibilitychange', this.onVisibilityChange);
+    this.resizeObserver?.disconnect();
+    this.resizeObserver = null;
     el.removeEventListener('webglcontextlost', this.onContextLost);
 
     this.scoopFactory.dispose();
     this.textures.dispose();
+    for (const particle of this.particles) {
+      const material = particle.mesh.material;
+      if (Array.isArray(material)) material.forEach((item) => item.dispose());
+      else material.dispose();
+    }
+    for (const beam of this.beams) {
+      const material = beam.mesh.material;
+      if (Array.isArray(material)) material.forEach((item) => item.dispose());
+      else material.dispose();
+    }
+    this.beams.length = 0;
+    this.selectionRing.geometry.dispose();
+    this.hintRings[0].geometry.dispose();
+    const selectionMaterial = this.selectionRing.material;
+    if (Array.isArray(selectionMaterial)) selectionMaterial.forEach((item) => item.dispose());
+    else selectionMaterial.dispose();
+    for (const ring of this.hintRings) {
+      const material = ring.material;
+      if (Array.isArray(material)) material.forEach((item) => item.dispose());
+      else material.dispose();
+    }
     this.particleGeo.dispose();
     this.beamGeo.dispose();
     this.ringGeo.dispose();

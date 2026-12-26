@@ -30,7 +30,8 @@ import {
   reshuffleBoard,
   resolveMatches,
 } from './matchEngine';
-import { COSMETICS, getCosmeticById } from './progression';
+import { COSMETICS, getCosmeticById, grantWorldMasteryRewards, getWorldMasteryProgress } from './progression';
+import { createDefaultSave, normalizeSaveData } from './saveManager';
 import { createRng } from './rng';
 import type { BaseFlavorId, BoardState, LevelConfig, SaveData } from './types';
 
@@ -449,6 +450,50 @@ test('28-day Daily Reward Calendar claim, streak, duplicate guard & cycle rollov
   fakeSave.dailyReward.lastClaimDateKey = '2026-12-20';
   const roll = claimDailyReward(fakeSave, '2026-12-21');
   assert(roll.claimed && roll.reward?.day === 1 && fakeSave.dailyReward.cycleCount === 2, 'Cycle should roll over to cycle 2 day 1');
+});
+
+test('Save normalization repairs malformed values and derives progression safely', () => {
+  const normalized = normalizeSaveData({
+    coins: -500, currentLevel: 9999, highestUnlockedLevel: 9999, totalStars: 999999,
+    levelRecords: {
+      '1': { stars: 3, bestScore: 2500, completed: true },
+      '2': { stars: 99, bestScore: -1, completed: true },
+      '999': { stars: 3, bestScore: 9999, completed: true },
+      bad: { stars: 3, bestScore: 1, completed: true },
+    },
+    boosters: { extra_moves: -5, unknown: 500 },
+    settings: { musicVolume: 4, sfxVolume: -2, muted: 'yes', reducedMotion: true },
+    discoveredFlavors: ['vanilla', 'not-a-flavor'],
+    unlockedCosmetics: ['board_waffle', 'not-a-cosmetic'],
+  });
+  assert(normalized.coins === 0, 'Coins must be clamped');
+  assert(normalized.currentLevel === 200 && normalized.highestUnlockedLevel === 200, 'Out-of-range progress must be capped at the campaign maximum');
+  assert(normalized.totalStars === 6, 'Stars must be derived from validated records');
+  assert(normalized.stats.levelsCompleted === 2 && normalized.stats.threeStarLevels === 2, 'Completion statistics must be derived');
+  assert(normalized.levelRecords[2].stars === 3 && normalized.levelRecords[2].bestScore === 0, 'Record fields must be clamped');
+  assert(normalized.boosters.extra_moves === 0, 'Booster inventory must be clamped');
+  assert(normalized.settings.musicVolume === 1 && normalized.settings.sfxVolume === 0, 'Audio settings must be clamped');
+  assert(!normalized.settings.muted && normalized.settings.reducedMotion, 'Boolean settings must be type-safe');
+  assert(normalized.discoveredFlavors.length === 1 && normalized.unlockedCosmetics.length >= 5, 'Unknown catalog IDs must be removed and starter items retained');
+  assert(normalizeSaveData(null).coins === createDefaultSave().coins, 'Null saves must safely fall back to defaults');
+});
+
+test('Eight world mastery keepsakes unlock exactly once after all 25 levels', () => {
+  const save = createDefaultSave();
+  const initial = getWorldMasteryProgress(save, 1);
+  assert(initial.completed === 0 && initial.total === 25 && !initial.claimed, 'Fresh mastery progress should be empty');
+  for (let id = 1; id <= 24; id++) save.levelRecords[id] = { stars: 3, bestScore: 5000, completed: true };
+  assert(grantWorldMasteryRewards(save).length === 0, 'Reward must not unlock before the final level');
+  save.levelRecords[25] = { stars: 2, bestScore: 4000, completed: true };
+  const first = grantWorldMasteryRewards(save);
+  assert(first.length === 1 && first[0].id === 'scoop_gelato', 'World 1 should grant its keepsake');
+  assert(grantWorldMasteryRewards(save).length === 0, 'Keepsakes must not be granted twice');
+  for (let worldId = 2; worldId <= 8; worldId++) {
+    for (let id = (worldId - 1) * 25 + 1; id <= worldId * 25; id++) {
+      save.levelRecords[id] = { stars: 1, bestScore: 1000, completed: true };
+    }
+  }
+  assert(grantWorldMasteryRewards(save).length === 7, 'All remaining worlds should grant their keepsakes');
 });
 
 console.log(`\nALL ${passed}/${passed} TESTS PASSED (including 200 campaign levels + Daily + 4 Challenges + Shop/Calendar/Boosters).`);
