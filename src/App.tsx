@@ -506,10 +506,10 @@ export default function App() {
 
       {/* TITLE SCREEN OVERLAY — live 3D board visible on the right side, crisp lockup on the left */}
       {screen === 'TITLE' && modal === 'NONE' && (
-        <div className="fixed inset-0 z-20 pointer-events-none flex flex-col justify-between p-6 sm:p-10 lg:p-14">
+        <div className="scoop-title-overlay fixed inset-0 z-20 pointer-events-none flex flex-col justify-between p-6 sm:p-10 lg:p-14">
           <div className="flex-1 flex items-center">
             <div
-              className="pointer-events-auto max-w-md w-full rounded-2xl p-6 sm:p-8 border border-[#EAD4CC] shadow-xl"
+              className="scoop-title-card pointer-events-auto max-w-md w-full rounded-2xl p-6 sm:p-8 border border-[#EAD4CC] shadow-xl"
               style={{ backgroundColor: 'rgba(255, 250, 248, 0.92)' }}
             >
               <ScoopTitleLockup />
