@@ -1720,6 +1720,14 @@ export class ScoopSceneController {
       if (Array.isArray(material)) material.forEach((item) => item.dispose());
       else material.dispose();
     }
+    for (const beam of this.beams) {
+      const material = beam.mesh.material;
+      if (Array.isArray(material)) material.forEach((item) => item.dispose());
+      else material.dispose();
+    }
+    this.beams.length = 0;
+    this.selectionRing.geometry.dispose();
+    this.hintRings[0].geometry.dispose();
     const selectionMaterial = this.selectionRing.material;
     if (Array.isArray(selectionMaterial)) selectionMaterial.forEach((item) => item.dispose());
     else selectionMaterial.dispose();
